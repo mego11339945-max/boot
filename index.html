@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Trading Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body {
+            background: #0b0e14;
+            color: #e8edf5;
+            padding: 16px;
+            padding-bottom: 80px;
+            min-height: 100vh;
+        }
+        /* رأس الصفحة */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #f1c40f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .online-badge {
+            font-size: 12px;
+            background: rgba(46, 204, 113, 0.15);
+            color: #2ecc71;
+            padding: 4px 12px;
+            border-radius: 30px;
+            border: 1px solid rgba(46,204,113,0.2);
+        }
+
+        /* بطاقة الرصيد المبسطة */
+        .balance-card {
+            background: #1a1f2b;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .balance-card .label {
+            font-size: 14px;
+            opacity: 0.6;
+        }
+        .balance-card .total {
+            font-size: 36px;
+            font-weight: 700;
+            color: #fff;
+            margin: 4px 0 10px;
+        }
+        .balance-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            opacity: 0.8;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding-top: 12px;
+            margin-top: 4px;
+        }
+        .balance-stats span { display: flex; align-items: center; gap: 6px; }
+
+        /* قائمة الإحصائيات (بدلاً من الشبكة) */
+        .stats-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .stat-item {
+            background: #1a1f2b;
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+        .stat-item .lbl { opacity: 0.5; font-size: 14px; }
+        .stat-item .num { font-weight: 700; color: #f1c40f; font-size: 16px; }
+        .stat-item i { color: #f1c40f; width: 24px; }
+
+        /* خطط الاستثمار - قائمة عمودية */
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 20px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title i { color: #f1c40f; }
+
+        .plan-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .plan-card {
+            background: #1a1f2b;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.04);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .plan-card:active { background: #252b3a; }
+        .plan-card .info { display: flex; flex-direction: column; gap: 4px; }
+        .plan-card .price { font-size: 18px; font-weight: 700; color: #f1c40f; }
+        .plan-card .detail { font-size: 13px; opacity: 0.6; }
+        .plan-card .badge {
+            background: #2ecc71;
+            color: #000;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+
+        /* المهام - قائمة */
+        .task-item {
+            background: #1a1f2b;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 10px;
+            border-right: 4px solid #f1c40f;
+        }
+        .task-item .level { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .task-item .progress-bar {
+            height: 4px;
+            background: #2a2f3a;
+            border-radius: 10px;
+            margin: 10px 0 8px;
+            overflow: hidden;
+        }
+        .task-item .progress-bar .fill {
+            height: 100%;
+            background: #f1c40f;
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .task-footer .status.done { color: #2ecc71; }
+        .task-footer .status.pending { color: #f39c12; }
+
+        /* أزرار */
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: #2481cc;
+            color: #fff;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-primary:active { opacity: 0.7; }
+        .btn-success { background: #2ecc71; color: #000; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+
+        /* معلومات الحساب */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .info-row i { color: #f1c40f; width: 24px; }
+
+        /* التنقل السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #0b0e14;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 1000;
+        }
+        .nav-item {
+            background: none;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            color: rgba(255,255,255,0.4);
+            padding: 4px 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .nav-item .icon { font-size: 22px; margin-bottom: 2px; }
+        .nav-item.active { color: #f1c40f; }
+
+        .hidden-page { display: none; }
+        .toast {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            right: 20px;
+            padding: 14px;
+            border-radius: 16px;
+            text-align: center;
+            font-weight: 600;
+            display: none;
+            z-index: 999;
+            background: rgba(231,76,60,0.9);
+            color: #fff;
+        }
+        .toast.success { background: rgba(46,204,113,0.9); color: #000; }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+
+    <!-- صفحة التداول -->
+    <div id="page-trade">
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> اEagle Trade</h1>
+            <span class="online-badge"><i class="fas fa-circle" style="font-size:8px; color:#2ecc71;"></i> <span id="onlineCount">103,983</span></span>
+        </div>
+
+        <!-- بطاقة الرصيد المبسطة -->
+        <div class="balance-card">
+            <div class="label"><i class="fas fa-wallet"></i> إجمالي الرصيد</div>
+            <div class="total" id="totalBalance">50.00 <span style="font-size:16px; opacity:0.5;">USDT</span></div>
+            <div class="balance-stats">
+                <span><i class="fas fa-coins"></i> العملات: <strong id="coinBalance">50</strong></span>
+                <span><i class="fas fa-robot"></i> البوتات: <strong id="activeBots">1</strong></span>
+                <span><i class="fas fa-arrow-up"></i> الأرباح: <strong id="totalIncome">0.00</strong></span>
+            </div>
+        </div>
+
+        <!-- الإحصائيات (قائمة) -->
+        <div class="stats-list">
+            <div class="stat-item"><span><i class="fas fa-percent"></i> <span class="lbl">نجاح التداول</span></span><span class="num" id="successRate">73.69%</span></div>
+            <div class="stat-item"><span><i class="fas fa-sun"></i> <span class="lbl">ربح اليوم</span></span><span class="num" id="dayIncome">0.00</span></div>
+            <div class="stat-item"><span><i class="fas fa-calendar-alt"></i> <span class="lbl">ربح الشهر</span></span><span class="num" id="monthIncome">0.30</span></div>
+        </div>
+
+        <div class="section-title"><i class="fas fa-boxes"></i> خطط الاستثمار</div>
+        <div class="plan-list" id="plansContainer"></div>
+
+        <button class="btn-primary" onclick="openDeposit()"><i class="fas fa-plus-circle"></i> إيداع</button>
+        <button class="btn-primary btn-success" onclick="openWithdraw()" style="margin-top:8px;"><i class="fas fa-arrow-up-right-from-square"></i> سحب الأرباح</button>
+    </div>
+
+    <!-- صفحة الأصدقاء -->
+    <div id="page-friends" class="hidden-page">
+        <div class="header"><h1><i class="fas fa-users"></i> دعوة الأصدقاء</h1></div>
+        <div style="background:#1a1f2b; padding:20px; border-radius:20px; text-align:center; margin-bottom:16px;">
+            <div style="font-size:40px;">🎁</div>
+            <div style="font-size:18px; font-weight:700;">اربح 10% من إيداعات مدعويك</div>
+            <div style="font-size:13px; opacity:0.6; margin:6px 0;">+ مكافآت تصل إلى 20$</div>
+            <button class="btn-primary" onclick="inviteFriend()" style="margin-top:12px;"><i class="fas fa-share-alt"></i> دعوة الآن</button>
+        </div>
+        <div class="section-title"><i class="fas fa-tasks"></i> مهام الترويج</div>
+        <div id="tasksContainer"></div>
+    </div>
+
+    <!-- صفحة المزرعة -->
+    <div id="page-farm" class="hidden-page">
+        <div class="header"><h1><i class="fas fa-seedling"></i> مزرعة الأرباح</h1></div>
+        <div id="activeInvestments"><p style="opacity:0.4; text-align:center; padding:30px 0;"><i class="fas fa-leaf" style="font-size:28px; display:block; margin-bottom:8px;"></i>لا توجد استثمارات نشطة.</p></div>
+    </div>
+
+    <!-- صفحة الهدايا -->
+    <div id="page-gifts" class="hidden-page">
+        <div class="header"><h1><i class="fas fa-gift"></i> المكافآت والهدايا</h1></div>
+        <div style="background:#1a1f2b; padding:16px; border-radius:20px;">
+            <div class="info-row"><span><i class="fas fa-star"></i> المكافأة الترحيبية</span><span><strong id="giftBonus">1.50</strong> USDT</span></div>
+            <div class="info-row"><span><i class="fas fa-coins"></i> إجمالي المكافآت</span><span><strong id="giftTotal">0.00</strong> USDT</span></div>
+            <div style="font-size:12px; opacity:0.4; margin-top:8px;"><i class="fas fa-info-circle"></i> تُصرف بعد إيداع 10$</div>
+        </div>
+    </div>
+
+    <!-- صفحة الحساب -->
+    <div id="page-account" class="hidden-page">
+        <div class="header"><h1><i class="fas fa-user-cog"></i> الحساب</h1></div>
+        <div style="background:#1a1f2b; padding:16px; border-radius:20px;">
+            <div class="info-row"><span><i class="fas fa-id-badge"></i> المعرف</span><span><strong id="accUserId">@user</strong></span></div>
+            <div class="info-row"><span><i class="fas fa-money-bill-wave"></i> القابل للسحب</span><span><strong id="accWithdrawable">0.00</strong> USDT</span></div>
+            <div class="info-row"><span><i class="fas fa-gift"></i> رصيد المكافأة</span><span><strong id="accBonus">1.50</strong> USDT</span></div>
+            <div class="info-row"><span><i class="fas fa-arrow-down"></i> إجمالي الإيداعات</span><span><strong id="accDeposits">0.00</strong> USDT</span></div>
+            <div class="info-row"><span><i class="fas fa-user-plus"></i> عدد المدعوين</span><span><strong id="accReferrals">0</strong></span></div>
+            <button class="btn-primary btn-danger" onclick="logout()" style="margin-top:16px;"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <!-- التنقل السفلي -->
+    <div class="bottom-nav">
+        <button class="nav-item active" data-page="trade"><span class="icon"><i class="fas fa-chart-pie"></i></span> التداول</button>
+        <button class="nav-item" data-page="friends"><span class="icon"><i class="fas fa-user-friends"></i></span> الأصدقاء</button>
+        <button class="nav-item" data-page="farm"><span class="icon"><i class="fas fa-seedling"></i></span> المزرعة</button>
+        <button class="nav-item" data-page="gifts"><span class="icon"><i class="fas fa-gift"></i></span> الهدايا</button>
+        <button class="nav-item" data-page="account"><span class="icon"><i class="fas fa-sliders-h"></i></span> الحساب</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let userData = {
+            total_balance: 50,
+            coins: 50,
+            active_bots: 1,
+            success_rate: 73.69,
+            day_income: 0.00,
+            month_income: 0.30,
+            withdrawable: 0.00,
+            bonus: 1.50,
+            deposits: 0.00,
+            referrals: 0,
+            tasks: {
+                V1: { progress: 0, required: 2, reward: 2.00, claimed: false },
+                V2: { progress: 0, required: 5, reward: 3.00, claimed: false },
+                V3: { progress: 0, required: 10, reward: 5.00, claimed: false },
+                V4: { progress: 0, required: 20, reward: 10.00, claimed: false },
+                V5: { progress: 0, required: 40, reward: 20.00, claimed: false }
+            },
+            plans: [
+                { id: '10', amount: 10, daily: 0.5, days: 40, total: 20 },
+                { id: '20', amount: 20, daily: 0.6, days: 60, total: 36 },
+                { id: '50', amount: 50, daily: 1.0, days: 100, total: 100 },
+                { id: '100', amount: 100, daily: 5.0, days: 50, total: 250 }
+            ]
+        };
+
+        function renderPlans() {
+            const c = document.getElementById('plansContainer');
+            c.innerHTML = '';
+            userData.plans.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'plan-card';
+                div.innerHTML = `
+                    <div class="info">
+                        <div class="price">${p.amount}$</div>
+                        <div class="detail"><i class="fas fa-clock"></i> ${p.daily}$/يوم · ${p.days} يوم</div>
+                    </div>
+                    <div class="badge">ربح ${p.total}$</div>
+                `;
+                div.onclick = () => selectPlan(p.id);
+                c.appendChild(div);
+            });
+        }
+
+        function renderTasks() {
+            const c = document.getElementById('tasksContainer');
+            c.innerHTML = '';
+            for (const [key, task] of Object.entries(userData.tasks)) {
+                const pct = Math.min(100, (task.progress / task.required) * 100);
+                const div = document.createElement('div');
+                div.className = 'task-item';
+                div.innerHTML = `
+                    <div class="level"><i class="fas fa-flag-checkered"></i> ${key} — ادعُ ${task.required} مستخدم صالح</div>
+                    <div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+                    <div class="task-footer">
+                        <span><i class="fas fa-coins"></i> ${task.reward} USDT</span>
+                        <span class="status ${task.claimed ? 'done' : 'pending'}">${task.claimed ? '✅ مكتمل' : task.progress + '/' + task.required}</span>
+                    </div>
+                `;
+                c.appendChild(div);
+            }
+        }
+
+        function sendAction(action, payload = {}) {
+            tg.sendData(JSON.stringify({ action, ...payload }));
+        }
+
+        function selectPlan(id) {
+            sendAction('select_plan', { plan_id: id });
+            showToast('✅ تم اختيار الخطة.', 'success');
+        }
+        function openDeposit() { sendAction('open_deposit'); }
+        function openWithdraw() { sendAction('open_withdraw'); }
+        function inviteFriend() { sendAction('invite'); }
+        function logout() { tg.close(); }
+
+        function showToast(msg, type = 'error') {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.className = 'toast ' + type;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
+        }
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const page = this.dataset.page;
+                document.querySelectorAll('[id^="page-"]').forEach(p => p.classList.add('hidden-page'));
+                document.getElementById(`page-${page}`).classList.remove('hidden-page');
+            });
+        });
+
+        sendAction('get_data');
+        renderPlans();
+        renderTasks();
+    </script>
+</body>
+</html>
